@@ -15,7 +15,7 @@ interface MagneticButtonProps {
 export function MagneticButton({
   children,
   className = "",
-  pullDistance = 4,
+  pullDistance = 7,
   onClick,
   ...props
 }: MagneticButtonProps) {
@@ -49,6 +49,7 @@ export function MagneticButton({
     <motion.div
       ref={ref}
       style={{ x: springX, y: springY }}
+      whileTap={{ scale: 0.97 }}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       onClick={onClick}

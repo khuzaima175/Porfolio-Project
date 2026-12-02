@@ -20,17 +20,15 @@ function Word({
   range: [number, number];
   isHighlight: boolean;
 }) {
-  const opacity = useTransform(progress, range, [0.18, 1]);
-  const y = useTransform(progress, range, [8, 0]);
+  const opacity = useTransform(progress, range, [0.22, 1]);
+  const y = useTransform(progress, range, [4, 0]);
 
   return (
     <span className="inline-block mr-[0.28em] relative">
       <motion.span
         style={{ opacity, y }}
-        className={`inline-block transition-colors duration-200 ${
-          isHighlight
-            ? "font-semibold text-white"
-            : "text-brand-subtle"
+        className={`inline-block ${
+          isHighlight ? "font-medium text-brand-text" : "text-brand-subtle"
         }`}
       >
         {word}
@@ -47,7 +45,7 @@ export function ScrollTextReveal({
   const containerRef = useRef<HTMLParagraphElement | null>(null);
   const { scrollYProgress } = useScroll({
     target: containerRef,
-    offset: ["start 0.90", "end 0.40"],
+    offset: ["start 0.90", "end 0.42"],
   });
 
   const words = text.split(" ");
@@ -56,7 +54,7 @@ export function ScrollTextReveal({
   return (
     <p
       ref={containerRef}
-      className={`leading-relaxed text-brand-subtle transition-all select-none ${className}`}
+      className={`leading-relaxed text-brand-subtle ${className}`}
     >
       {words.map((word, i) => {
         const start = i / words.length;

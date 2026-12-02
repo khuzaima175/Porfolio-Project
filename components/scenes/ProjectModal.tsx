@@ -23,16 +23,14 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
   const [specimenOpen, setSpecimenOpen] = useState(false);
   const [isInnerScrolled, setIsInnerScrolled] = useState(false);
 
-  // Reset tabs when a new project opens
   useEffect(() => {
     if (project) {
       setActiveTab("overview");
       setSpecimenOpen(false);
       setIsInnerScrolled(false);
     }
-  }, [project?.id]);
+  }, [project]);
 
-  // Dedicated Lenis instance inside the modal for smooth momentum scrolling
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -40,7 +38,6 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
 
     if (project) {
       document.body.style.overflow = "hidden";
-      // Pause main window Lenis
       if (typeof window !== "undefined" && (window as any).__lenis) {
         (window as any).__lenis.stop();
       }
@@ -61,7 +58,6 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
     };
   }, [project, onClose]);
 
-  // Initialize smooth momentum scroll inside the modal body on desktop, or native scroll on touch
   useEffect(() => {
     if (!project || !scrollWrapperRef.current) return;
 
@@ -72,10 +68,9 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
         navigator.maxTouchPoints > 0);
 
     if (isTouchDevice) {
-      // Native compositor scroll on mobile
       const el = scrollWrapperRef.current;
       const handleNativeScroll = () => {
-        setIsInnerScrolled(el.scrollTop > 120);
+        setIsInnerScrolled(el.scrollTop > 100);
       };
       el.addEventListener("scroll", handleNativeScroll, { passive: true });
       return () => {
@@ -97,7 +92,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
     });
 
     modalLenis.on("scroll", (e: any) => {
-      setIsInnerScrolled(e.scroll > 120);
+      setIsInnerScrolled(e.scroll > 100);
     });
 
     let rafId: number;
@@ -118,46 +113,81 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
   return (
     <AnimatePresence>
       {project && (
-        <div className="fixed inset-0 z-[100] flex justify-end">
+        <motion.div
+          key={`modal-root-${project.id}`}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, pointerEvents: "none" }}
+          transition={{ duration: 0.2 }}
+          className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6"
+        >
           {/* Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
+          <div
             onClick={onClose}
-            className="fixed inset-0 bg-black/80 backdrop-blur-md cursor-pointer"
+            className="fixed inset-0 bg-[#080808]/85 backdrop-blur-lg cursor-pointer"
           />
 
-          {/* Drawer Panel */}
+          {/* Centered Cinematic Modal Shell */}
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={project.title}
             data-lenis-prevent="true"
-            initial={{ x: "100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "100%" }}
-            transition={{ duration: 0.4, ease: EASE_ENTER }}
-            className="relative w-full max-w-3xl bg-[#141415] border-l border-white/10 h-[100dvh] max-h-[100dvh] flex flex-col shadow-2xl z-10 overflow-hidden text-white select-text transform-gpu"
+            initial={{ opacity: 0, scale: 0.94, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 12 }}
+            transition={{ duration: 0.32, ease: EASE_ENTER }}
+            className="relative w-full max-w-5xl bg-[#121212] border border-white/[0.12] rounded-lg sm:rounded-xl max-h-[90dvh] flex flex-col shadow-[0_40px_100px_-20px_rgba(0,0,0,0.95)] z-10 overflow-hidden text-[#EAE8E3] select-text transform-gpu"
           >
-            {/* Drawer Header (Condenses to one-line title on inner scroll > 120px) */}
-            <div className="flex-shrink-0 bg-[#161617]/95 backdrop-blur-xl border-b border-white/10 p-4 sm:p-5 px-6 flex items-center justify-between z-20 transition-all duration-300">
+            {/* Modal Header */}
+            <div className="flex-shrink-0 bg-[#161616]/95 backdrop-blur-xl border-b border-white/[0.08] px-5 sm:px-7 py-4 flex items-center justify-between gap-4 z-20">
               <div className="flex items-center space-x-3 overflow-hidden">
-                <span className="px-3 py-1 bg-brand-blue/15 border border-brand-blue/30 text-brand-blue font-mono text-[10px] uppercase rounded-full font-medium flex-shrink-0">
+                <span className="px-2.5 py-1 bg-brand-accent/15 border border-brand-accent/30 text-brand-accent font-mono text-[10px] uppercase rounded-sm font-medium flex-shrink-0">
                   {project.category}
                 </span>
-                <span className="text-brand-subtle font-mono text-xs flex-shrink-0">// {project.year}</span>
+                <span className="text-brand-subtle font-mono text-xs flex-shrink-0">
+                  {project.year}
+                </span>
                 {isInnerScrolled && (
                   <motion.span
-                    initial={{ opacity: 0, x: 10 }}
+                    initial={{ opacity: 0, x: 8 }}
                     animate={{ opacity: 1, x: 0 }}
-                    className="font-sans text-xs font-semibold text-white truncate border-l border-white/10 pl-3"
+                    className="hidden sm:inline-block font-display text-xs font-semibold text-[#EAE8E3] truncate border-l border-white/10 pl-3"
                   >
                     {project.title}
                   </motion.span>
                 )}
               </div>
+
+              {/* Centered Tab Switcher */}
+              <div className="hidden md:flex items-center p-1 rounded-sm bg-[#0D0D0D] border border-white/[0.08]">
+                {(["overview", "deep-dive"] as const).map((tab) => {
+                  const isActive = activeTab === tab;
+                  return (
+                    <button
+                      key={tab}
+                      onClick={() => setActiveTab(tab)}
+                      className={`relative px-4 py-1.5 rounded-sm text-xs font-mono transition-colors z-10 cursor-pointer ${
+                        isActive ? "text-[#0D0D0D] font-semibold" : "text-brand-subtle hover:text-[#EAE8E3]"
+                      }`}
+                      data-cursor-interactive="true"
+                    >
+                      {isActive && (
+                        <motion.div
+                          layoutId="modal-tab-pill"
+                          transition={SPRING_LAYOUT}
+                          className="absolute inset-0 bg-[#EAE8E3] rounded-sm -z-10"
+                        />
+                      )}
+                      <span>{tab === "overview" ? "Overview" : "Technical Deep-Dive"}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
               <button
                 onClick={onClose}
-                className="p-2 text-brand-subtle hover:text-white hover:bg-white/10 rounded-full transition-colors duration-200 flex-shrink-0 ml-2"
+                className="p-2 text-brand-subtle hover:text-[#EAE8E3] hover:bg-white/10 rounded-sm transition-colors duration-200 flex-shrink-0 cursor-pointer"
                 data-cursor-interactive="true"
                 aria-label="Close modal"
               >
@@ -165,25 +195,24 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
               </button>
             </div>
 
-            {/* Tab switcher with layoutId underline */}
-            <div className="flex-shrink-0 flex border-b border-white/10 bg-[#141415] relative">
+            {/* Mobile Tab Switcher */}
+            <div className="flex-shrink-0 flex md:hidden border-b border-white/[0.08] bg-[#161616] relative">
               {(["overview", "deep-dive"] as const).map((tab) => {
                 const isActive = activeTab === tab;
                 return (
                   <button
                     key={tab}
                     onClick={() => setActiveTab(tab)}
-                    className={`flex-1 py-3 text-xs font-mono uppercase tracking-widest transition-colors relative ${
-                      isActive ? "text-white font-semibold" : "text-brand-subtle hover:text-white"
+                    className={`flex-1 py-3 text-xs font-mono uppercase tracking-widest transition-colors relative cursor-pointer ${
+                      isActive ? "text-[#EAE8E3] font-semibold" : "text-brand-subtle hover:text-[#EAE8E3]"
                     }`}
-                    data-cursor-interactive="true"
                   >
                     {tab === "overview" ? "Overview" : "Technical Deep-Dive"}
                     {isActive && (
                       <motion.div
-                        layoutId="modal-tab-underline"
+                        layoutId="modal-tab-underline-mobile"
                         transition={SPRING_LAYOUT}
-                        className="absolute bottom-0 left-0 right-0 h-[2px] bg-brand-blue"
+                        className="absolute bottom-0 left-0 right-0 h-[2px] bg-brand-accent"
                       />
                     )}
                   </button>
@@ -191,116 +220,110 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
               })}
             </div>
 
-            {/* Dedicated Smooth Scroll Wrapper */}
+            {/* Scroll Body */}
             <div
               ref={scrollWrapperRef}
               data-lenis-prevent="true"
               className="flex-1 overflow-y-auto overscroll-contain min-h-0 custom-scrollbar"
               style={{ WebkitOverflowScrolling: "touch" }}
             >
-              <div ref={scrollContentRef} className="p-6 sm:p-8 space-y-7">
-                {/* --- OVERVIEW TAB --- */}
+              <div ref={scrollContentRef} className="p-5 sm:p-8 space-y-7">
                 <AnimatePresence mode="wait">
                   {activeTab === "overview" && (
                     <motion.div
                       key="overview"
-                      initial={{ opacity: 0, x: -16 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -16 }}
-                      transition={{ duration: 0.3, ease: EASE_ENTER }}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: 0.24, ease: EASE_ENTER }}
                       className="space-y-7"
                     >
-                      {/* Title & Tagline */}
-                      <div>
-                        <h2 className="font-sans text-2xl sm:text-4xl font-bold text-white tracking-tight-editorial leading-tight">
-                          {project.title}
-                        </h2>
-                        <p className="text-brand-subtle font-sans text-sm sm:text-base mt-2 leading-relaxed">
-                          {project.tagline}
-                        </p>
-                      </div>
+                      {/* Widescreen 2-Column Hero Split */}
+                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                        {project.image && (
+                          <div className="lg:col-span-6 relative border border-white/[0.1] overflow-hidden bg-[#0D0D0D] rounded-lg aspect-[16/10] shadow-xl">
+                            <img
+                              src={project.image}
+                              alt={project.title}
+                              loading="eager"
+                              decoding="async"
+                              className="w-full h-full object-cover"
+                            />
+                            <div className="absolute bottom-3 right-3 px-3 py-1 bg-[#0D0D0D]/85 backdrop-blur-md border border-white/10 text-brand-subtle font-mono text-[10px] rounded-sm">
+                              {project.year} · Production System
+                            </div>
+                          </div>
+                        )}
 
-                      {/* Shared-Element Media Graphic */}
-                      {project.image && (
-                        <div className="relative border border-white/10 overflow-hidden bg-black rounded-3xl aspect-video shadow-2xl">
-                          <motion.img
-                            layoutId={`media-${project.id}`}
-                            src={project.image}
-                            alt={project.title}
-                            loading="eager"
-                            decoding="async"
-                            className="w-full h-full object-cover grayscale contrast-125 hover:grayscale-0 transition-all duration-500 ease-out"
-                          />
-                          <div className="absolute bottom-3 right-3 px-3 py-1.5 bg-black/80 backdrop-blur-md border border-white/10 text-brand-subtle font-mono text-[10px] rounded-full">
-                            ARCHIVAL SPECIMEN // LIVE
+                        <div className={`${project.image ? "lg:col-span-6" : "lg:col-span-12"} space-y-4`}>
+                          <div>
+                            <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-semibold text-[#EAE8E3] tracking-tight leading-tight">
+                              {project.title}
+                            </h2>
+                            <p className="text-brand-subtle text-sm sm:text-base mt-2 leading-relaxed">
+                              {project.tagline}
+                            </p>
+                          </div>
+
+                          <div className="p-4 bg-brand-accent/10 border-l-2 border-brand-accent rounded-r-md">
+                            <p className="text-[#EAE8E3] text-sm leading-relaxed">
+                              {project.executivePitch}
+                            </p>
+                          </div>
+
+                          <div className="flex flex-wrap gap-1.5">
+                            {project.techStack.map((tech, idx) => (
+                              <span
+                                key={idx}
+                                className="px-2.5 py-1 bg-white/[0.05] border border-white/[0.08] text-[#EAE8E3]/90 text-xs font-medium rounded-sm"
+                              >
+                                {tech}
+                              </span>
+                            ))}
                           </div>
                         </div>
-                      )}
-
-                      {/* Executive Briefing */}
-                      <div className="p-5 bg-brand-blue/10 border-l-2 border-brand-blue rounded-r-2xl">
-                        <h3 className="text-[10px] font-mono text-brand-blue uppercase tracking-wider mb-2 font-semibold">
-                          Executive Briefing
-                        </h3>
-                        <p className="text-white text-sm leading-relaxed font-normal">
-                          {project.executivePitch}
-                        </p>
                       </div>
 
-                      {/* Validated Metrics with Odometers */}
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      {/* 3 Validated Metrics */}
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                         {project.metrics.map((metric, idx) => (
-                          <div key={idx} className="p-4 bg-white/5 border border-white/10 rounded-2xl shadow-sm">
+                          <div
+                            key={idx}
+                            className="p-4 sm:p-5 bg-[#161616] border border-white/[0.08] rounded-lg"
+                          >
                             <div className="text-brand-subtle font-mono text-[10px] uppercase">
                               {metric.label}
                             </div>
-                            <div className="font-sans text-xl font-bold text-brand-blue tabular-nums mt-1 flex items-center">
-                              <Odometer value={metric.value} />
+                            <div className="font-display text-xl sm:text-2xl font-semibold text-brand-accent tabular-nums mt-1 flex items-center">
+                              <Odometer value={metric.value} triggerOnView={false} />
                             </div>
-                            <div className="text-[11px] text-brand-subtle mt-1 leading-snug">
+                            <div className="text-xs text-brand-subtle mt-1 leading-snug">
                               {metric.description}
                             </div>
                           </div>
                         ))}
                       </div>
 
-                      {/* Tech tags */}
-                      <div>
-                        <h3 className="text-[10px] font-mono text-brand-subtle uppercase tracking-wider mb-3">
-                          Technologies
-                        </h3>
-                        <div className="flex flex-wrap gap-2.5">
-                          {project.techStack.map((tech, idx) => (
-                            <span
-                              key={idx}
-                              className="px-3.5 py-1.5 bg-white/[0.05] border border-white/[0.08] text-neutral-200 font-sans text-sm font-medium rounded-xl"
-                            >
-                              {tech}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Live Proof section with power-on sweep line */}
+                      {/* Interactive Demo */}
                       {hasSpecimen && (
-                        <div className="border border-white/10 rounded-2xl overflow-hidden relative">
+                        <div className="border border-white/[0.1] rounded-lg overflow-hidden relative bg-[#161616]">
                           <button
                             onClick={() => setSpecimenOpen((v) => !v)}
-                            className="w-full flex items-center justify-between px-5 py-4 bg-white/[0.03] hover:bg-white/[0.06] transition-colors"
+                            className="w-full flex items-center justify-between px-5 py-4 hover:bg-white/[0.04] transition-colors cursor-pointer"
                             data-cursor-interactive="true"
                           >
                             <div className="flex items-center space-x-2 text-xs font-mono">
-                              <Zap className="w-3.5 h-3.5 text-brand-blue" />
+                              <Zap className="w-3.5 h-3.5 text-brand-accent" />
                               <span className="text-white font-semibold uppercase tracking-wider">
-                                Run Live Proof
+                                Interactive Demo
                               </span>
-                              <span className="text-brand-subtle">
-                                — interactive model on client silicon
+                              <span className="text-brand-subtle hidden sm:inline">
+                                — run live simulation in browser
                               </span>
                             </div>
                             <ChevronDown
                               className={`w-4 h-4 text-brand-subtle transition-transform duration-300 flex-shrink-0 ${
-                                specimenOpen ? "rotate-180 text-brand-blue" : ""
+                                specimenOpen ? "rotate-180 text-brand-accent" : ""
                               }`}
                             />
                           </button>
@@ -312,17 +335,9 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
                                 initial={{ height: 0, opacity: 0 }}
                                 animate={{ height: "auto", opacity: 1 }}
                                 exit={{ height: 0, opacity: 0 }}
-                                transition={{ duration: 0.4, ease: EASE_ENTER }}
-                                className="overflow-hidden border-t border-white/10 relative"
+                                transition={{ duration: 0.35, ease: EASE_ENTER }}
+                                className="overflow-hidden border-t border-white/[0.08] relative"
                               >
-                                {/* Power-on sweep line */}
-                                <motion.div
-                                  initial={{ left: "-100%" }}
-                                  animate={{ left: "100%" }}
-                                  transition={{ duration: 0.8, ease: EASE_ENTER }}
-                                  className="absolute top-0 h-[1.5px] w-1/3 bg-gradient-to-r from-transparent via-brand-blue to-transparent z-10"
-                                />
-
                                 <div className="p-4">
                                   {project.specimenType === "acoustic" && <AcousticVisualizer />}
                                   {project.specimenType === "gnss" && <GNSSSimulator />}
@@ -334,86 +349,102 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
                         </div>
                       )}
 
-                      {/* CTA to deep-dive */}
                       <button
                         onClick={() => setActiveTab("deep-dive")}
-                        className="w-full py-3 rounded-2xl border border-white/10 text-brand-subtle hover:text-white hover:border-white/30 transition-colors font-mono text-xs uppercase tracking-widest"
+                        className="w-full py-3 rounded-lg border border-white/12 text-brand-subtle hover:text-[#EAE8E3] hover:border-brand-accent/60 transition-colors font-mono text-xs uppercase tracking-widest cursor-pointer"
                         data-cursor-interactive="true"
                       >
-                        View Full Architecture →
+                        View Technical Deep-Dive →
                       </button>
                     </motion.div>
                   )}
 
-                  {/* --- TECHNICAL DEEP-DIVE TAB --- */}
                   {activeTab === "deep-dive" && (
                     <motion.div
                       key="deep-dive"
-                      initial={{ opacity: 0, x: 16 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: 16 }}
-                      transition={{ duration: 0.3, ease: EASE_ENTER }}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: 0.24, ease: EASE_ENTER }}
                       className="space-y-7"
                     >
-                      {/* Title repeat for context */}
                       <div>
-                        <h2 className="font-sans text-2xl sm:text-3xl font-semibold text-white tracking-tight leading-snug">
+                        <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#EAE8E3] tracking-tight leading-snug">
                           {project.title}
                         </h2>
-                        <p className="text-brand-subtle font-sans text-sm mt-1.5 font-normal">
-                          Technical Architecture & Engineering Highlights
+                        <p className="text-brand-subtle text-sm mt-1.5">
+                          Architecture &amp; Engineering Highlights
                         </p>
                       </div>
 
-                      {/* Architecture Highlights */}
                       <div>
                         <h3 className="text-xs font-mono text-brand-subtle uppercase tracking-wider mb-4">
-                          Core Architecture & Engineering Highlights
+                          Core Architecture Highlights
                         </h3>
-                        <div className="space-y-3">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                           {project.architectureHighlights.map((arch, idx) => (
-                            <div
+                            <motion.div
                               key={idx}
-                              className="p-4 bg-white/[0.03] border border-white/10 rounded-2xl hover:border-white/20 transition-colors"
+                              initial={{ opacity: 0, y: 10 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{
+                                duration: 0.3,
+                                delay: idx * 0.04,
+                                ease: EASE_ENTER,
+                              }}
+                              className="p-5 bg-[#161616] border border-white/[0.08] rounded-lg hover:border-white/15 transition-colors"
                             >
-                              <div className="flex items-center space-x-2 text-white font-sans text-sm font-semibold">
-                                <span className="text-brand-blue font-mono">0{idx + 1}.</span>
+                              <div className="flex items-center space-x-2 text-[#EAE8E3] font-display text-sm font-semibold">
+                                <span className="text-brand-accent font-mono">0{idx + 1}.</span>
                                 <span>{arch.title}</span>
                               </div>
-                              <p className="text-brand-subtle text-sm sm:text-base mt-2 leading-relaxed font-normal">
+                              <p className="text-brand-subtle text-sm mt-2 leading-relaxed">
                                 {arch.detail}
                               </p>
-                            </div>
+                            </motion.div>
                           ))}
                         </div>
                       </div>
 
-                      {/* Hard Metrics */}
                       {project.hardMetrics && project.hardMetrics.length > 0 && (
                         <div>
                           <h3 className="text-xs font-mono text-brand-subtle uppercase tracking-wider mb-3">
-                            Hard Metrics & Quantitative Benchmarks
+                            Quantitative Benchmarks
                           </h3>
-                          <div className="p-5 bg-white/5 border border-white/10 rounded-2xl space-y-3">
+                          <div className="p-5 bg-[#161616] border border-white/[0.08] rounded-lg space-y-3">
                             {project.hardMetrics.map((hm, idx) => (
-                              <div key={idx} className="flex items-start space-x-2 text-sm font-mono text-white leading-relaxed">
-                                <span className="text-brand-blue font-bold flex-shrink-0">[{idx + 1}]</span>
+                              <motion.div
+                                key={idx}
+                                initial={{ opacity: 0, y: 8 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                transition={{
+                                  duration: 0.3,
+                                  delay: 0.08 + idx * 0.03,
+                                  ease: EASE_ENTER,
+                                }}
+                                className="flex items-start space-x-2.5 text-sm font-mono text-[#EAE8E3]/90 leading-relaxed"
+                              >
+                                <span className="text-brand-accent font-bold flex-shrink-0">
+                                  [{idx + 1}]
+                                </span>
                                 <span>{hm}</span>
-                              </div>
+                              </motion.div>
                             ))}
                           </div>
                         </div>
                       )}
 
-                      {/* Engineering Impact Statements */}
                       <div>
                         <h3 className="text-xs font-mono text-brand-subtle uppercase tracking-wider mb-3">
-                          Engineering Impact Statements
+                          Engineering Outcomes
                         </h3>
                         <ul className="space-y-3">
                           {project.resumeBullets.map((bullet, idx) => (
-                            <li key={idx} className="flex items-start space-x-2.5 text-sm sm:text-base text-brand-subtle leading-relaxed">
-                              <span className="text-brand-blue mt-1 flex-shrink-0">&bull;</span>
+                            <li
+                              key={idx}
+                              className="flex items-start space-x-2.5 text-sm sm:text-base text-brand-subtle leading-relaxed"
+                            >
+                              <span className="text-brand-accent mt-1 flex-shrink-0">&bull;</span>
                               <span>{bullet}</span>
                             </li>
                           ))}
@@ -425,19 +456,19 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
               </div>
             </div>
 
-            {/* Drawer Footer */}
-            <div className="flex-shrink-0 bg-[#161617]/95 backdrop-blur-xl border-t border-white/10 p-4 px-6 flex items-center justify-between text-brand-subtle font-mono text-xs z-20">
-              <span className="text-[11px]">REF ID: {project.id}</span>
+            {/* Footer */}
+            <div className="flex-shrink-0 bg-[#161616]/95 backdrop-blur-xl border-t border-white/[0.08] px-5 sm:px-7 py-3.5 flex items-center justify-between text-brand-subtle font-mono text-xs z-20">
+              <span className="text-[11px] uppercase">ID: {project.id}</span>
               <button
                 onClick={onClose}
-                className="px-5 py-2.5 bg-white text-black hover:bg-brand-blue hover:text-white font-semibold transition-colors duration-200 rounded-full text-xs shadow-md"
+                className="px-5 py-2 bg-[#EAE8E3] text-[#0D0D0D] hover:bg-brand-accent-light font-semibold transition-colors duration-200 rounded-sm text-xs cursor-pointer"
                 data-cursor-interactive="true"
               >
-                CLOSE INSPECTION
+                CLOSE
               </button>
             </div>
           </motion.div>
-        </div>
+        </motion.div>
       )}
     </AnimatePresence>
   );

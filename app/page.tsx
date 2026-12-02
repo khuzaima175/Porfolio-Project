@@ -1,67 +1,58 @@
 "use client";
 
 import { useState } from "react";
+import { MotionConfig } from "framer-motion";
 import { useLenis } from "@/lib/hooks/useLenis";
 import { PROJECTS, Project } from "@/lib/data/projects";
 import { Subnav } from "@/components/chrome/Subnav";
 import { HeroStory } from "@/components/scenes/HeroStory";
-import { ComparisonSection } from "@/components/scenes/ComparisonSection";
 import { BentoShowcase } from "@/components/scenes/BentoShowcase";
 import { ProjectArchive } from "@/components/scenes/ProjectArchive";
 import { EngineeringMethod } from "@/components/scenes/EngineeringMethod";
 import { ContactSection } from "@/components/scenes/ContactSection";
 import { ProjectModal } from "@/components/scenes/ProjectModal";
 import { CommandPalette } from "@/components/ui/CommandPalette";
-import { ProgressRail } from "@/components/ui/ProgressRail";
 import { GrainOverlay } from "@/components/ui/GrainOverlay";
+import { StudioIntroCurtain } from "@/components/ui/StudioIntroCurtain";
 
 export default function Home() {
-  // Initialize smooth momentum physics
   useLenis();
 
-  // State for Project Deep-Dive inspection drawer
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
 
   return (
-    <main className="relative min-h-screen bg-black text-brand-text selection:bg-brand-blue selection:text-white">
-      {/* Static Sub-Pixel Grain Noise to Eliminate Color Banding */}
-      <GrainOverlay />
+    <MotionConfig reducedMotion="user">
+      <main className="relative min-h-screen bg-[#0D0D0D] text-brand-text selection:bg-brand-accent/30 selection:text-[#EAE8E3]">
+        <StudioIntroCurtain />
+        <GrainOverlay />
 
-      {/* Right-Side Vertical Progress Rail */}
-      <ProgressRail />
+        <CommandPalette
+          open={commandPaletteOpen}
+          onOpenChange={setCommandPaletteOpen}
+          onSelectProject={(proj) => setSelectedProject(proj)}
+        />
 
-      {/* Global ⌘K Command Palette */}
-      <CommandPalette onSelectProject={(proj) => setSelectedProject(proj)} />
+        <Subnav onOpenCommandPalette={() => setCommandPaletteOpen(true)} />
 
-      {/* Floating Master Nav */}
-      <Subnav />
+        <HeroStory />
 
-      {/* 280vh Pinned Scrollytelling Storyboard */}
-      <HeroStory />
+        <BentoShowcase
+          projects={PROJECTS}
+          onSelectProject={(proj) => setSelectedProject(proj)}
+        />
 
-      {/* Benchmark Comparison Matrix */}
-      <ComparisonSection />
+        <ProjectArchive onSelectProject={(proj) => setSelectedProject(proj)} />
 
-      {/* Bento Grid Flagship Showcase & Pro Suite */}
-      <BentoShowcase
-        projects={PROJECTS}
-        onSelectProject={(proj) => setSelectedProject(proj)}
-      />
+        <EngineeringMethod />
 
-      {/* About, Bio & Core Toolchain Hubs */}
-      <ProjectArchive />
+        <ContactSection />
 
-      {/* Architectural Tenets — Stacked Cards */}
-      <EngineeringMethod />
-
-      {/* Dispatch Terminal & Footer */}
-      <ContactSection />
-
-      {/* Project Deep-Dive Sliding Drawer Modal */}
-      <ProjectModal
-        project={selectedProject}
-        onClose={() => setSelectedProject(null)}
-      />
-    </main>
+        <ProjectModal
+          project={selectedProject}
+          onClose={() => setSelectedProject(null)}
+        />
+      </main>
+    </MotionConfig>
   );
 }

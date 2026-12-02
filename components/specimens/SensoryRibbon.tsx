@@ -48,22 +48,22 @@ export function SensoryRibbon() {
         audioActive: true,
         afkRelaxed: true,
       };
-    } else if (i >= 9 && i <= 17) {
-      return {
-        hour: i,
-        label: `${i.toString().padStart(2, "0")}:00`,
-        type: "focus",
-        windowTitle: "nvim [gnss_fusion.py] · PowerShell Terminal (Win32 ctypes)",
-        cpu: "0.0%",
-        audioActive: false,
-        afkRelaxed: false,
-      };
     } else if (i === 13) {
       return {
         hour: i,
         label: `${i.toString().padStart(2, "0")}:00`,
         type: "idle",
         windowTitle: "Lunch / AFK (Retroactively Reattributed)",
+        cpu: "0.0%",
+        audioActive: false,
+        afkRelaxed: false,
+      };
+    } else if (i >= 9 && i <= 17) {
+      return {
+        hour: i,
+        label: `${i.toString().padStart(2, "0")}:00`,
+        type: "focus",
+        windowTitle: "nvim [gnss_fusion.py] · PowerShell Terminal (Win32 ctypes)",
         cpu: "0.0%",
         audioActive: false,
         afkRelaxed: false,
@@ -144,15 +144,15 @@ export function SensoryRibbon() {
           onTouchMove={(e) => {
             if (e.touches[0]) handleTouchScrub(e.touches[0].clientX);
           }}
-          className="grid grid-cols-24 gap-0.5 sm:gap-1 h-14 sm:h-12 bg-black/60 p-1 border border-white/10 rounded-2xl touch-none select-none"
+          className="grid grid-cols-[repeat(24,minmax(0,1fr))] gap-0.5 sm:gap-1 h-14 sm:h-12 bg-black/60 p-1 border border-white/10 rounded-2xl touch-none select-none"
         >
           {blocks.map((b) => {
             const isSelected = b.hour === selectedHour;
             let bgColor = "bg-white/10";
-            if (b.type === "focus") bgColor = "bg-brand-blue";
-            else if (b.type === "meeting") bgColor = "bg-amber-500";
-            else if (b.type === "idle") bgColor = "bg-brand-subtle/40";
-            else if (b.type === "rest") bgColor = "bg-white/5";
+            if (b.type === "focus") bgColor = "bg-white";
+            else if (b.type === "meeting") bgColor = "bg-neutral-400";
+            else if (b.type === "idle") bgColor = "bg-neutral-700";
+            else if (b.type === "rest") bgColor = "bg-white/[0.06]";
 
             return (
               <button
@@ -177,19 +177,19 @@ export function SensoryRibbon() {
         {/* Legend */}
         <div className="flex flex-wrap items-center gap-6 mt-3 font-mono text-[11px] text-brand-subtle">
           <div className="flex items-center space-x-2">
-            <span className="w-2.5 h-2.5 rounded-sm bg-brand-blue" />
+            <span className="w-2.5 h-2.5 rounded-sm bg-white" />
             <span>High-Speed Engineering Flow</span>
           </div>
           <div className="flex items-center space-x-2">
-            <span className="w-2.5 h-2.5 rounded-sm bg-amber-500" />
+            <span className="w-2.5 h-2.5 rounded-sm bg-neutral-400" />
             <span>CoreAudio Muted/Silent Meeting (AFK Relaxed)</span>
           </div>
           <div className="flex items-center space-x-2">
-            <span className="w-2.5 h-2.5 rounded-sm bg-brand-subtle/40" />
+            <span className="w-2.5 h-2.5 rounded-sm bg-neutral-700" />
             <span>Retroactive AFK Interval</span>
           </div>
           <div className="flex items-center space-x-2">
-            <span className="w-2.5 h-2.5 rounded-sm bg-white/5 border border-white/10" />
+            <span className="w-2.5 h-2.5 rounded-sm bg-white/[0.06] border border-white/15" />
             <span>System Standby / Rest</span>
           </div>
         </div>

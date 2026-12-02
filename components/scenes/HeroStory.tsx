@@ -1,295 +1,251 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
-import { motion, useScroll, useTransform, useMotionValue, useSpring } from "framer-motion";
-import { ChevronRight } from "lucide-react";
-import { GNSSSimulator } from "@/components/specimens/GNSSSimulator";
-import { Odometer } from "@/components/ui/Odometer";
-import { ScrambleText } from "@/components/ui/ScrambleText";
-import { SPRING_FLOAT } from "@/lib/motion/tokens";
+import { useRef } from "react";
+import { motion, useMotionValue, useScroll, useSpring, useTransform } from "framer-motion";
+import { ArrowUpRight } from "lucide-react";
+import { MagneticButton } from "@/components/ui/MagneticButton";
+import { ShaderTerrainHero } from "@/components/ui/ShaderTerrainHero";
+import { HeroArtifact3D } from "@/components/ui/HeroArtifact3D";
+import { TextRoll } from "@/components/ui/TextRoll";
+import { EASE_ENTER } from "@/lib/motion/tokens";
 import { scrollToTarget } from "@/lib/utils/scroll";
+import { playClick } from "@/lib/audio/soundEngine";
 
-export function HeroStory() {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const [isPastHero, setIsPastHero] = useState(false);
-
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ["start start", "end end"],
-  });
-
-  // Track if scrolled past 50% to pause canvas loops
-  useEffect(() => {
-    const unsub = scrollYProgress.on("change", (latest) => {
-      setIsPastHero(latest > 0.55);
-    });
-    return () => unsub();
-  }, [scrollYProgress]);
-
-  // Pointer Parallax (Inverse tracking ±8px)
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-  const springMouseX = useSpring(mouseX, SPRING_FLOAT);
-  const springMouseY = useSpring(mouseY, SPRING_FLOAT);
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (window.matchMedia("(pointer: coarse)").matches) return;
-    const { innerWidth, innerHeight } = window;
-    const normalizedX = (e.clientX / innerWidth - 0.5) * 16;
-    const normalizedY = (e.clientY / innerHeight - 0.5) * 16;
-    mouseX.set(normalizedX);
-    mouseY.set(normalizedY);
-  };
-
-  // Dynamic ambient background glow opacity
-  const blueGlowOpacity = useTransform(scrollYProgress, [0, 0.4, 0.8], [0.35, 0.15, 0.05]);
-  const amberGlowOpacity = useTransform(scrollYProgress, [0.3, 0.65, 0.9], [0.05, 0.28, 0.08]);
-
-  // Continuous overlapping stage crossfades (zero black gaps)
-  // Stage 1 Transforms (0.00 -> 0.38)
-  const stage1Opacity = useTransform(scrollYProgress, [0, 0.22, 0.38], [1, 1, 0]);
-  const stage1Y = useTransform(scrollYProgress, [0, 0.22, 0.38], [0, 0, -35]);
-  const stage1Scale = useTransform(scrollYProgress, [0, 0.22, 0.38], [1, 1, 0.96]);
-  const stage1PointerEvents = useTransform(stage1Opacity, (o) => (o > 0.15 ? "auto" : "none"));
-
-  // Central Plate Parallax & Scale
-  const plateScale = useTransform(scrollYProgress, [0, 0.35, 0.7], [1.12, 1.0, 0.92]);
-  const plateOpacity = useTransform(scrollYProgress, [0, 0.35, 0.55], [0.85, 0.55, 0.15]);
-
-  // Stage 2 Transforms (0.22 -> 0.80)
-  const stage2Opacity = useTransform(scrollYProgress, [0.22, 0.38, 0.65, 0.80], [0, 1, 1, 0]);
-  const stage2Y = useTransform(scrollYProgress, [0.22, 0.38, 0.65, 0.80], [35, 0, 0, -35]);
-  const stage2Scale = useTransform(scrollYProgress, [0.22, 0.38, 0.65, 0.80], [0.96, 1, 1, 0.96]);
-  const stage2PointerEvents = useTransform(stage2Opacity, (o) => (o > 0.15 ? "auto" : "none"));
-
-  // Stage 3 Transforms (0.65 -> 1.00)
-  const stage3Opacity = useTransform(scrollYProgress, [0.65, 0.80, 1.0], [0, 1, 1]);
-  const stage3Y = useTransform(scrollYProgress, [0.65, 0.80, 1.0], [35, 0, 0]);
-  const stage3PointerEvents = useTransform(stage3Opacity, (o) => (o > 0.15 ? "auto" : "none"));
-
-  // Scroll Hairline fill
-  const hairlineScaleY = useTransform(scrollYProgress, [0, 0.3], [0, 1]);
-  const indicatorOpacity = useTransform(scrollYProgress, [0, 0.12], [1, 0]);
-
-  // Top Telemetry Header Transform (0.00 -> 0.12)
-  const topHeaderOpacity = useTransform(scrollYProgress, [0, 0.12], [1, 0]);
-  const topHeaderY = useTransform(scrollYProgress, [0, 0.12], [0, -15]);
+function KineticTextLine({
+  text,
+  className = "",
+  hoverColor = "#DDD0BE",
+}: {
+  text: string;
+  className?: string;
+  hoverColor?: string;
+}) {
+  const words = text.split(" ");
 
   return (
-    <div
-      id="storyboard"
-      ref={containerRef}
-      onMouseMove={handleMouseMove}
-      className="relative h-[280vh] bg-black text-white"
-    >
-      {/* Sticky Fullscreen Stage */}
-      <div className="sticky top-0 h-[100dvh] w-full overflow-hidden flex flex-col justify-between pt-14 pb-5 px-4 sm:pt-20 sm:pb-10 sm:px-12 select-none">
-        {/* Dynamic Multi-Layer Ambient Specular Lights */}
-        <motion.div
-          style={{ opacity: blueGlowOpacity }}
-          className="pointer-events-none absolute top-1/4 left-1/2 -translate-x-1/2 w-[90vw] sm:w-[46.875rem] h-[21.875rem] sm:h-[32.5rem] blue-glow blur-[40px] sm:blur-[120px]"
-        />
-        <motion.div
-          style={{ opacity: amberGlowOpacity }}
-          className="pointer-events-none absolute bottom-1/4 right-1/4 w-[80vw] sm:w-[40.625rem] h-[18.75rem] sm:h-[32.5rem] amber-glow blur-[50px] sm:blur-[140px]"
-        />
-
-        {/* Live Ambient Hardware Plate Layer (First-Paint Silicon Proof) */}
-        <motion.div
-          style={{
-            scale: plateScale,
-            opacity: plateOpacity,
-            x: springMouseX,
-            y: springMouseY,
-          }}
-          className="pointer-events-none absolute inset-0 flex items-center justify-center z-0"
-        >
-          <div className="w-[94vw] max-w-[107.5rem] h-[64vh] relative rounded-3xl overflow-hidden shadow-2xl border border-white/10 bg-black/60 backdrop-blur-md">
-            {/* Live Ambient Canvas */}
-            <GNSSSimulator ambientMode={true} paused={isPastHero} />
-
-            {/* Depth Gradients */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
-            <div className="absolute inset-0" style={{ background: 'radial-gradient(circle, transparent 0%, rgba(0,0,0,0.2) 40%, rgba(0,0,0,0.8) 100%)' }} />
-
-            {/* Subtle Plate Telemetry Watermark */}
-            <div className="absolute bottom-4 left-5 flex items-center space-x-2 font-mono text-[10px] text-brand-subtle/80 bg-black/60 px-3 py-1.5 rounded-full border border-white/5">
-              <span className="w-1.5 h-1.5 rounded-full bg-brand-blue animate-pulse" />
-              <span>LIVE AMBIENT SILICON PROOF // 30 FPS RTK FUSION</span>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Top Telemetry Header with Smooth Scroll Fade */}
-        <motion.div
-          style={{ opacity: topHeaderOpacity, y: topHeaderY }}
-          className="z-10 flex items-center justify-between font-mono text-xs text-brand-subtle uppercase tracking-wider max-w-[95vw] 2xl:max-w-[110rem] mx-auto w-full"
-        >
-          <div className="flex items-center space-x-2">
-            <span className="w-2 h-2 rounded-full bg-brand-blue animate-pulse" />
-            <ScrambleText text="Khuzaima Ahmed // Systems & AI Engineering" duration={500} />
-          </div>
-          <div className="hidden sm:block text-neutral-400">
-            <ScrambleText text="Scroll to explore architecture" delay={200} duration={400} />
-          </div>
-        </motion.div>
-
-        {/* Center Stage Storyboard */}
-        <div className="z-10 my-auto w-full max-w-[95vw] 2xl:max-w-[110rem] mx-auto text-center relative">
-          {/* Radial Scrim Behind Headline to Eliminate Contour Bleed */}
-          <div className="pointer-events-none absolute inset-0 -inset-x-12 -inset-y-8 blur-2xl -z-10" style={{ background: 'radial-gradient(circle, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.5) 40%, transparent 100%)' }} />
-
-          {/* Phase 1: Massive Statement */}
-          <motion.div
-            style={{
-              opacity: stage1Opacity,
-              y: stage1Y,
-              scale: stage1Scale,
-              pointerEvents: stage1PointerEvents,
-            }}
-            className="space-y-5"
-          >
-            <div className="overflow-hidden">
-              <motion.span
-                initial={{ y: "100%" }}
-                animate={{ y: 0 }}
-                transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                className="inline-block text-xs sm:text-sm font-semibold tracking-widest uppercase text-brand-blue font-mono"
-              >
-                The Sovereign Architecture
-              </motion.span>
-            </div>
-
-            {/* Line-Masked Headline */}
-            <div className="space-y-1">
-              <div className="overflow-hidden">
-                <motion.h1
-                  initial={{ y: "110%" }}
-                  animate={{ y: 0 }}
-                  transition={{ duration: 0.8, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
-                  className="font-sans text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-bold tracking-tightest-editorial leading-[0.95] text-white"
-                >
-                  Deterministic
-                </motion.h1>
-              </div>
-              <div className="overflow-hidden">
-                <motion.h1
-                  initial={{ y: "110%" }}
-                  animate={{ y: 0 }}
-                  transition={{ duration: 0.8, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
-                  className="font-sans text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-bold tracking-tightest-editorial leading-[0.95] text-brand-subtle"
-                >
-                  by construction.
-                </motion.h1>
-              </div>
-            </div>
-
-            <div className="overflow-hidden">
-              <motion.p
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.7, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                className="max-w-2xl mx-auto text-brand-subtle text-sm sm:text-lg font-normal leading-relaxed pt-1"
-              >
-                Zero overhead by proof. Native Win32 background daemons, 3D multi-stream GNSS
-                trajectory fusion, and real-time DSP audio synthesis.
-              </motion.p>
-            </div>
-          </motion.div>
-
-          {/* Phase 2: 3-Column Comparative Metrics with Odometers */}
-          <motion.div
-            style={{
-              opacity: stage2Opacity,
-              y: stage2Y,
-              scale: stage2Scale,
-              pointerEvents: stage2PointerEvents,
-            }}
-            className="absolute inset-0 flex flex-col justify-center items-center space-y-6"
-          >
-            <span className="text-xs sm:text-sm font-semibold tracking-widest uppercase text-brand-blue font-mono">
-              Engineered From First Principles
-            </span>
-
-            <h2 className="font-sans text-3xl sm:text-5xl md:text-6xl font-bold tracking-tightest-editorial text-white leading-tight">
-              Uncompromising physics. <br />
-              Zero measurable overhead.
-            </h2>
-
-            {/* 3-Column Stat Callouts with Rolling Odometers */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-7 pt-3 w-full max-w-4xl">
-              <div className="text-center p-5 sm:p-6 bg-brand-gray/60 backdrop-blur-2xl rounded-3xl border border-white/10 shadow-2xl">
-                <div className="text-xs text-brand-subtle font-medium mb-1 uppercase font-mono">Up to</div>
-                <div className="font-sans text-3xl sm:text-5xl font-bold text-white tracking-tight flex items-center justify-center">
-                  <Odometer value="88.4%" />
-                </div>
-                <div className="text-xs text-brand-subtle mt-2 leading-snug">
-                  lower horizontal error <br /> (1.235m RTS smoothed RMS)
-                </div>
-              </div>
-
-              <div className="text-center p-5 sm:p-6 bg-brand-gray/60 backdrop-blur-2xl rounded-3xl border border-white/10 shadow-2xl">
-                <div className="text-xs text-brand-subtle font-medium mb-1 uppercase font-mono">Exactly</div>
-                <div className="font-sans text-3xl sm:text-5xl font-bold text-white tracking-tight flex items-center justify-center">
-                  <Odometer value="0.0%" />
-                </div>
-                <div className="text-xs text-brand-subtle mt-2 leading-snug">
-                  CPU sensory overhead <br /> (Win32 foreground ctypes)
-                </div>
-              </div>
-
-              <div className="text-center p-5 sm:p-6 bg-brand-gray/60 backdrop-blur-2xl rounded-3xl border border-white/10 shadow-2xl">
-                <div className="text-xs text-brand-subtle font-medium mb-1 uppercase font-mono">Within</div>
-                <div className="font-sans text-3xl sm:text-5xl font-bold text-white tracking-tight flex items-center justify-center">
-                  <Odometer value="≤ 0.5 dB" />
-                </div>
-                <div className="text-xs text-brand-subtle mt-2 leading-snug">
-                  automated PEQ residual error <br /> (Harman 301-pt curve match)
-                </div>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* Phase 3: Transition Prompt */}
-          <motion.div
-            style={{
-              opacity: stage3Opacity,
-              y: stage3Y,
-              pointerEvents: stage3PointerEvents,
-            }}
-            className="absolute inset-0 flex flex-col justify-center items-center space-y-4"
-          >
-            <span className="text-xs text-brand-subtle uppercase tracking-widest font-mono">
-              Next // Flagship Systems
-            </span>
-            <h3 className="font-sans text-3xl sm:text-5xl font-bold text-white">
-              Explore the engineering.
-            </h3>
-            <button
-              onClick={() => scrollToTarget("bento")}
-              className="inline-flex items-center space-x-2 px-7 py-3.5 rounded-full bg-white text-black hover:bg-neutral-200 transition-colors text-sm font-semibold mt-2 shadow-xl hover:scale-105 active:scale-95 cursor-pointer"
-              data-cursor-interactive="true"
+    <span className={`inline-block ${className}`} aria-label={text}>
+      {words.map((word, wIdx) => (
+        <span key={wIdx} className="inline-block whitespace-nowrap mr-[0.26em] last:mr-0">
+          {word.split("").map((char, cIdx) => (
+            <motion.span
+              key={`${wIdx}-${cIdx}`}
+              aria-hidden="true"
+              whileHover={{ y: -6, color: hoverColor }}
+              transition={{ type: "spring", stiffness: 450, damping: 20 }}
+              className="inline-block cursor-default"
             >
-              <span>View Flagship Architectures</span>
-              <ChevronRight className="w-4 h-4" />
-            </button>
+              {char}
+            </motion.span>
+          ))}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+export function HeroStory() {
+  const heroRef = useRef<HTMLElement | null>(null);
+
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  });
+
+  const line1X = useTransform(scrollYProgress, [0, 1], [0, -40]);
+  const line2X = useTransform(scrollYProgress, [0, 1], [0, 40]);
+  const heroScale = useTransform(scrollYProgress, [0, 1], [1, 0.93]);
+  const heroY = useTransform(scrollYProgress, [0, 1], [0, 36]);
+  const heroOpacity = useTransform(scrollYProgress, [0, 0.85], [1, 0.2]);
+  const scrollCueOpacity = useTransform(scrollYProgress, [0, 0.22], [1, 0]);
+  const bgScale = useTransform(scrollYProgress, [0, 1], [1.06, 1.15]);
+  const bgY = useTransform(scrollYProgress, [0, 1], [0, 70]);
+
+  const ptrX = useMotionValue(0);
+  const ptrY = useMotionValue(0);
+  const smoothPtrX = useSpring(ptrX, { stiffness: 120, damping: 24 });
+  const smoothPtrY = useSpring(ptrY, { stiffness: 120, damping: 24 });
+
+  const handleHeroPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType === "touch" || !heroRef.current) return;
+    const rect = heroRef.current.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / Math.max(1, rect.width) - 0.5;
+    const ny = (e.clientY - rect.top) / Math.max(1, rect.height) - 0.5;
+    ptrX.set(nx * -28);
+    ptrY.set(ny * -24);
+  };
+
+  const handleHeroPointerLeave = () => {
+    ptrX.set(0);
+    ptrY.set(0);
+  };
+
+  return (
+    <section
+      id="storyboard"
+      ref={heroRef}
+      onPointerMove={handleHeroPointerMove}
+      onPointerLeave={handleHeroPointerLeave}
+      className="relative min-h-[100svh] flex flex-col justify-between overflow-hidden bg-[#0D0D0D] pt-24 sm:pt-28 pb-8 px-6 sm:px-10 md:px-14"
+    >
+      {/* Bespoke Studio Architectural Photography + Real-Time Three.js Topographic Ripple */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+        <motion.div
+          style={{ scale: bgScale, y: bgY, x: smoothPtrX }}
+          className="absolute inset-0 will-change-transform"
+        >
+          <motion.img
+            style={{ y: smoothPtrY }}
+            src="/images/bg/hero-studio.jpg"
+            alt=""
+            loading="eager"
+            decoding="async"
+            className="w-full h-full object-cover object-right opacity-50"
+          />
+        </motion.div>
+
+        {/* Directional Editorial Legibility Scrims */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0D0D0D]/90 via-[#0D0D0D]/55 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0D0D0D]/60 via-transparent to-[#0D0D0D]" />
+
+        {/* Subtle Interactive Topographic Contour Light Overlay */}
+        <div className="absolute inset-0 opacity-45 mix-blend-screen">
+          <ShaderTerrainHero />
+        </div>
+      </div>
+
+      {/* Main Container */}
+      <motion.div
+        style={{ scale: heroScale, y: heroY, opacity: heroOpacity }}
+        className="relative z-10 max-w-[90rem] mx-auto w-full flex-1 flex flex-col justify-between gap-8 pt-4 sm:pt-8"
+      >
+        {/* Asymmetric 12-Column Architectural Showcase */}
+        <div className="my-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center py-4 sm:py-6">
+          {/* Left 7 Cols: Quiet Kicker + Kinetic Headline + CTAs */}
+          <div className="lg:col-span-7 space-y-6">
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, ease: EASE_ENTER }}
+              className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-brand-subtle"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              <span>Available for Roles · Karachi, PK</span>
+            </motion.div>
+
+            <div className="space-y-1">
+              <div className="overflow-hidden py-1">
+                <motion.h1
+                  initial={{ y: "105%" }}
+                  animate={{ y: "0%" }}
+                  transition={{ duration: 0.8, ease: EASE_ENTER }}
+                  style={{ x: line1X }}
+                  className="font-display text-4xl sm:text-6xl xl:text-[5rem] 2xl:text-[5.5rem] font-semibold tracking-[-0.045em] leading-[0.98] text-[#EAE8E3]"
+                >
+                  <KineticTextLine text="Building fast, reliable" hoverColor="#DDD0BE" />
+                </motion.h1>
+              </div>
+              <div className="overflow-hidden py-1">
+                <motion.p
+                  initial={{ y: "105%" }}
+                  animate={{ y: "0%" }}
+                  transition={{ duration: 0.85, delay: 0.08, ease: EASE_ENTER }}
+                  style={{ x: line2X }}
+                  className="font-display text-4xl sm:text-6xl xl:text-[5rem] 2xl:text-[5.5rem] font-semibold tracking-[-0.045em] leading-[1.02] text-[#918E88]"
+                >
+                  <KineticTextLine text="software that actually ships." hoverColor="#EAE8E3" />
+                </motion.p>
+              </div>
+            </div>
+
+            <motion.p
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.18, ease: EASE_ENTER }}
+              className="max-w-xl text-brand-subtle text-base sm:text-lg font-normal leading-relaxed"
+            >
+              I design and build desktop tools, AI products, and web &amp; mobile apps
+              focused on speed, privacy, and clean engineering.
+            </motion.p>
+
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.25, ease: EASE_ENTER }}
+              className="flex flex-wrap items-center gap-3.5 pt-1"
+            >
+              <MagneticButton>
+                <button
+                  onClick={() => {
+                    playClick();
+                    scrollToTarget("bento");
+                  }}
+                  className="group inline-flex items-center space-x-2.5 px-6 sm:px-7 py-3.5 rounded-sm bg-[#EAE8E3] text-[#0D0D0D] hover:bg-brand-accent-light transition-colors duration-200 text-sm font-semibold cursor-pointer shadow-lg"
+                  data-cursor-interactive="true"
+                >
+                  <TextRoll>View Selected Work</TextRoll>
+                  <ArrowUpRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </button>
+              </MagneticButton>
+
+              <MagneticButton pullDistance={5}>
+                <button
+                  onClick={() => {
+                    playClick();
+                    scrollToTarget("contact");
+                  }}
+                  className="group inline-flex items-center space-x-2 px-6 py-3.5 rounded-sm border border-white/15 hover:border-white/35 bg-transparent hover:bg-white/[0.05] text-[#EAE8E3] transition-colors duration-200 text-sm font-medium cursor-pointer"
+                  data-cursor-interactive="true"
+                >
+                  <TextRoll>Get in Touch</TextRoll>
+                </button>
+              </MagneticButton>
+            </motion.div>
+          </div>
+
+          {/* Right 5 Cols: Real-Time 3D Gyroscopic Titanium Sculpture */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.9, delay: 0.15, ease: EASE_ENTER }}
+            className="lg:col-span-5 h-[340px] sm:h-[420px] lg:h-[520px] flex items-center justify-center"
+          >
+            <HeroArtifact3D />
           </motion.div>
         </div>
 
-        {/* Bottom Hairline Progress Indicator */}
+        {/* Clean Architectural Bottom Metadata Strip */}
         <motion.div
-          style={{ opacity: indicatorOpacity }}
-          className="z-10 flex flex-col items-center justify-center space-y-2 text-brand-subtle text-xs font-mono"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.65, delay: 0.32, ease: EASE_ENTER }}
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-4 border-t border-white/[0.08] font-mono text-[11px] sm:text-xs text-brand-subtle"
         >
-          <div className="w-[1.5px] h-10 bg-white/15 rounded-full overflow-hidden relative">
-            <motion.div
-              style={{ scaleY: hairlineScaleY }}
-              className="w-full h-full bg-brand-blue origin-top"
-            />
-          </div>
-          <span className="text-[10px] tracking-widest uppercase text-neutral-400">SCROLL</span>
+          <span className="text-[#EAE8E3]/80">
+            09 Shipped Systems · Desktop · Audio DSP · Applied AI · Mobile
+          </span>
+          <span className="text-brand-subtle">
+            24.86° N, 67.00° E — Karachi
+          </span>
         </motion.div>
-      </div>
-    </div>
+      </motion.div>
+
+      {/* Quiet Scroll Cue */}
+      <motion.div
+        style={{ opacity: scrollCueOpacity }}
+        className="relative z-10 max-w-[90rem] mx-auto w-full pt-4 hidden sm:flex items-center justify-between font-mono text-[10px] tracking-[0.2em] uppercase text-brand-subtle/70"
+      >
+        <span>Move cursor to ripple terrain · Scroll to explore</span>
+        <div className="flex items-center gap-2">
+          <span>Scroll</span>
+          <span className="relative w-8 h-[1px] bg-white/15 overflow-hidden">
+            <motion.span
+              animate={{ x: ["-100%", "100%"] }}
+              transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+              className="absolute inset-y-0 w-1/2 bg-brand-accent"
+            />
+          </span>
+        </div>
+      </motion.div>
+    </section>
   );
 }

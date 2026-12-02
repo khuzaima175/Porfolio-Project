@@ -12,16 +12,21 @@ export function useLenis() {
       typeof window !== "undefined" &&
       (window.matchMedia("(pointer: coarse)").matches ||
         "ontouchstart" in window ||
-        navigator.maxTouchPoints > 0);
+        navigator.maxTouchPoints > 0 ||
+        window.innerWidth < 768);
 
-    // On mobile devices, delegate to native hardware-accelerated GPU compositor scrolling
-    // to prevent main-thread touch hijacking and battery drain on low-end CPUs
+    // On mobile/touch devices, delegate 100% to native OS compositor scrolling
+    // and avoid running a background Lenis requestAnimationFrame loop.
+    if (isTouchDevice) {
+      return undefined;
+    }
+
     const lenis = new Lenis({
       duration: 0.85,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       orientation: "vertical",
       gestureOrientation: "vertical",
-      smoothWheel: !isTouchDevice,
+      smoothWheel: true,
       wheelMultiplier: 1.0,
       touchMultiplier: 1.0,
       syncTouch: false,

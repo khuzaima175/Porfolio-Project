@@ -15,19 +15,22 @@ interface OdometerProps {
 function DigitColumn({
   digit,
   delay = 0,
-  duration = 0.75,
+  duration = 0.7,
+  active,
 }: {
   digit: number;
   delay: number;
   duration: number;
+  active: boolean;
 }) {
   const numbers = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const targetY = active ? `-${digit * 10}%` : "0%";
 
   return (
     <span className="inline-block relative h-[1.15em] overflow-hidden tabular-nums leading-none">
       <motion.span
-        initial={{ y: "0%" }}
-        animate={{ y: `-${digit * 10}%` }}
+        initial={{ y: targetY }}
+        animate={{ y: targetY }}
         transition={{
           duration,
           delay,
@@ -51,24 +54,33 @@ function DigitColumn({
 export function Odometer({
   value,
   className = "",
-  duration = 0.75,
+  duration = 0.7,
   delay = 0,
-  triggerOnView = false,
+  triggerOnView = true,
 }: OdometerProps) {
   const containerRef = useRef<HTMLSpanElement | null>(null);
-  const inView = useInView(containerRef, { once: true, margin: "100px" });
-  const [mounted, setMounted] = useState(false);
+  const inView = useInView(containerRef, { once: true, amount: "some" });
+  const [hasTriggered, setHasTriggered] = useState(!triggerOnView);
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
+    if (!triggerOnView) {
+      setHasTriggered(true);
+      return;
+    }
+    if (inView) {
+      setHasTriggered(true);
+      return;
+    }
+    // Safety fallback so digits never remain stuck at 0 under rapid scroll or nested containers
+    const timer = setTimeout(() => {
+      setHasTriggered(true);
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [inView, triggerOnView]);
 
   const stringValue = String(value);
   const characters = stringValue.split("");
-
-  if (!mounted) {
-    return <span className={`tabular-nums ${className}`}>{stringValue}</span>;
-  }
+  const isActive = triggerOnView ? hasTriggered : true;
 
   let digitIndex = 0;
 
@@ -84,20 +96,21 @@ export function Odometer({
           const isDigit = !isNaN(parsedInt);
 
           if (isDigit) {
-            const currentDelay = delay + digitIndex * 0.04;
+            const currentDelay = delay + digitIndex * 0.035;
             digitIndex++;
             return (
               <DigitColumn
-                key={`${index}-${parsedInt}-${stringValue}`}
+                key={`digit-${index}`}
                 digit={parsedInt}
                 delay={currentDelay}
                 duration={duration}
+                active={isActive}
               />
             );
           }
 
           return (
-            <span key={index} className="inline-block">
+            <span key={`char-${index}`} className="inline-block">
               {char === " " ? "\u00A0" : char}
             </span>
           );

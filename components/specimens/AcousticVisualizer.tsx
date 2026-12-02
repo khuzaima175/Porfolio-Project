@@ -250,7 +250,7 @@ export function AcousticVisualizer() {
           <path
             d={responsePath}
             fill="none"
-            stroke="#2997ff"
+            stroke="#C8B69E"
             strokeWidth="2.5"
           />
 
@@ -272,8 +272,8 @@ export function AcousticVisualizer() {
                   cx={cx}
                   cy={cy}
                   r={isSelected ? 7 : 5}
-                  fill={isSelected ? "#2997ff" : "#f5f5f7"}
-                  stroke="#000000"
+                  fill={isSelected ? "#C8B69E" : "#EAE8E3"}
+                  stroke="#0D0D0D"
                   strokeWidth="2"
                 />
                 {isSelected && (
@@ -282,7 +282,7 @@ export function AcousticVisualizer() {
                     cy={cy}
                     r={14}
                     fill="none"
-                    stroke="#2997ff"
+                    stroke="#C8B69E"
                     strokeWidth="1"
                     strokeDasharray="2 2"
                   />
@@ -341,7 +341,7 @@ export function AcousticVisualizer() {
             step="10"
             value={activeBand.freq}
             onChange={(e) => updateBand("freq", parseFloat(e.target.value))}
-            className="w-full accent-blue-500 cursor-pointer"
+            className="w-full accent-[#C8B69E] cursor-pointer"
           />
           <div className="flex justify-between font-mono text-[10px] text-brand-subtle">
             <span>20Hz</span>
@@ -365,7 +365,7 @@ export function AcousticVisualizer() {
             step="0.5"
             value={activeBand.gain}
             onChange={(e) => updateBand("gain", parseFloat(e.target.value))}
-            className="w-full accent-blue-500 cursor-pointer"
+            className="w-full accent-[#C8B69E] cursor-pointer"
           />
           <div className="flex justify-between font-mono text-[10px] text-brand-subtle">
             <span>-12dB</span>
@@ -387,7 +387,7 @@ export function AcousticVisualizer() {
             step="0.1"
             value={activeBand.q}
             onChange={(e) => updateBand("q", parseFloat(e.target.value))}
-            className="w-full accent-blue-500 cursor-pointer"
+            className="w-full accent-[#C8B69E] cursor-pointer"
           />
           <div className="flex justify-between font-mono text-[10px] text-brand-subtle">
             <span>0.3 (Wide)</span>

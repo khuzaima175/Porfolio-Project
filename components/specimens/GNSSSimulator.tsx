@@ -142,7 +142,7 @@ export function GNSSSimulator({ ambientMode = false, paused = false }: GNSSSimul
 
       // 3. Draw RTS Backward Smoothed Trajectory (1.235m RMS)
       if (showRTS || ambientMode) {
-        ctx.strokeStyle = ambientMode ? "rgba(41, 151, 255, 0.75)" : "#2997ff";
+        ctx.strokeStyle = ambientMode ? "rgba(200, 182, 158, 0.75)" : "#C8B69E";
         ctx.lineWidth = ambientMode ? 2.0 : 2.5;
         ctx.beginPath();
         for (let i = 0; i < 450; i += stepSize) {
@@ -162,14 +162,14 @@ export function GNSSSimulator({ ambientMode = false, paused = false }: GNSSSimul
       const blackoutOffset = simBlackout ? Math.sin((t % 60) * 0.1) * 12 : 0;
 
       // Draw Vehicle marker (RTK)
-      ctx.fillStyle = "#f5f5f7";
+      ctx.fillStyle = "#EAE8E3";
       ctx.beginPath();
       ctx.arc(currentRTK.x, currentRTK.y, ambientMode ? 3 : 4, 0, Math.PI * 2);
       ctx.fill();
 
       // Draw Filtered RTS estimate with uncertainty ellipse
       if (showRTS || ambientMode) {
-        ctx.strokeStyle = "#2997ff";
+        ctx.strokeStyle = "#C8B69E";
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.arc(
@@ -224,7 +224,7 @@ export function GNSSSimulator({ ambientMode = false, paused = false }: GNSSSimul
                 key={sp}
                 onClick={() => setSpeedMultiplier(sp)}
                 className={`px-2.5 py-1 rounded-full transition-colors ${
-                  speedMultiplier === sp ? "bg-brand-blue text-white font-bold" : "text-brand-subtle hover:text-white"
+                  speedMultiplier === sp ? "bg-white text-black font-bold" : "text-brand-subtle hover:text-white"
                 }`}
               >
                 {sp}x

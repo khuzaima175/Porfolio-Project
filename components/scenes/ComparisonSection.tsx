@@ -1,315 +1,380 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { ScrollTextReveal } from "@/components/ui/ScrollTextReveal";
 import { Odometer } from "@/components/ui/Odometer";
-import { motion, AnimatePresence } from "framer-motion";
+import { Reveal } from "@/components/ui/Reveal";
 import { EASE_ENTER, SPRING_LAYOUT } from "@/lib/motion/tokens";
 
 interface ComparisonPreset {
   id: string;
-  name: string;
-  systemName: string;
+  shortName: string;
+  baselineName: string;
   stat1: { label: string; value: string; desc: string; ratio: number };
   stat2: { label: string; value: string; desc: string; ratio: number };
   stat3: { label: string; value: string; desc: string; ratio: number };
 }
 
+const PRESETS: ComparisonPreset[] = [
+  {
+    id: "gnss",
+    shortName: "GNSS Fusion",
+    baselineName: "Raw Consumer GPS L1",
+    stat1: {
+      label: "Accuracy Gain",
+      value: "88.4%",
+      desc: "Lower horizontal RMS error (1.235m vs 10.89m)",
+      ratio: 0.88,
+    },
+    stat2: {
+      label: "Ground Truth",
+      value: "2,493",
+      desc: "Validation epochs vs 2cm NovAtel RTK reference",
+      ratio: 0.95,
+    },
+    stat3: {
+      label: "Tunnel Drift",
+      value: "0.062 m/s",
+      desc: "Dead-reckoning drift during 60s signal blackouts",
+      ratio: 0.92,
+    },
+  },
+  {
+    id: "auditor",
+    shortName: "Silent Auditor",
+    baselineName: "Screen-Recording Time Trackers",
+    stat1: {
+      label: "CPU Overhead",
+      value: "0.0%",
+      desc: "Win32 ctypes foreground polling with zero lag",
+      ratio: 1.0,
+    },
+    stat2: {
+      label: "Ghost Hours",
+      value: "0 hrs",
+      desc: "Retroactive AFK reattribution eliminates false time",
+      ratio: 1.0,
+    },
+    stat3: {
+      label: "Call Buffer",
+      value: "30 min",
+      desc: "Relaxed AFK threshold during muted audio calls",
+      ratio: 0.85,
+    },
+  },
+  {
+    id: "peq",
+    shortName: "AudioSage DSP",
+    baselineName: "Manual Trial-and-Error EQ",
+    stat1: {
+      label: "Target Error",
+      value: "≤ 0.5 dB",
+      desc: "Residual RMS error against Harman 2019 curve",
+      ratio: 0.94,
+    },
+    stat2: {
+      label: "DSP Latency",
+      value: "23 ms",
+      desc: "Live tab audio capture with 30ms anti-pop fade",
+      ratio: 0.9,
+    },
+    stat3: {
+      label: "Grid Search",
+      value: "48 Steps",
+      desc: "Logarithmic steps per frequency decade",
+      ratio: 0.88,
+    },
+  },
+  {
+    id: "tokens",
+    shortName: "CinemaVault",
+    baselineName: "Verbose JSON LLM Prompts",
+    stat1: {
+      label: "Token Cut",
+      value: "60%",
+      desc: "Prompt payload reduction via pipe-delimited CSV",
+      ratio: 0.6,
+    },
+    stat2: {
+      label: "Hallucination",
+      value: "0.0%",
+      desc: "100% verified against live OMDb ground truth",
+      ratio: 1.0,
+    },
+    stat3: {
+      label: "Failover",
+      value: "3-Tier",
+      desc: "Automatic model routing cascade on rate limits",
+      ratio: 0.92,
+    },
+  },
+  {
+    id: "learning",
+    shortName: "Learning 2.0",
+    baselineName: "N+1 Query Web Apps",
+    stat1: {
+      label: "Query Cut",
+      value: "80%",
+      desc: "Reduced DB round-trips from 1+2N+V down to 3",
+      ratio: 0.8,
+    },
+    stat2: {
+      label: "Cache Hit",
+      value: "0 ms",
+      desc: "Client SWR caching + serverless keep-alive pings",
+      ratio: 1.0,
+    },
+    stat3: {
+      label: "Retention",
+      value: "SM-2",
+      desc: "Atomic PostgreSQL RPC spaced repetition scheduling",
+      ratio: 0.96,
+    },
+  },
+  {
+    id: "yt",
+    shortName: "YT Tracker",
+    baselineName: "Cloud-Heavy Creator Tools",
+    stat1: {
+      label: "NLP Latency",
+      value: "<15 ms",
+      desc: "Client-side n-gram topic clustering in-browser",
+      ratio: 0.88,
+    },
+    stat2: {
+      label: "Topic Gaps",
+      value: ">60%",
+      desc: "Competitor content gap & velocity detection",
+      ratio: 0.75,
+    },
+    stat3: {
+      label: "API Budget",
+      value: "Zero Waste",
+      desc: "Thread-local client pooling & multi-layer caching",
+      ratio: 1.0,
+    },
+  },
+  {
+    id: "mobile",
+    shortName: "Voice Notes",
+    baselineName: "Cloud-Only Voice Recorders",
+    stat1: {
+      label: "Metering UI",
+      value: "60 FPS",
+      desc: "Decoupled 10Hz dBFS updates without re-renders",
+      ratio: 1.0,
+    },
+    stat2: {
+      label: "Local Search",
+      value: "<1 ms",
+      desc: "SQLite FTS5 indexing with highlighted snippets",
+      ratio: 0.98,
+    },
+    stat3: {
+      label: "Reminders",
+      value: "Exact OS",
+      desc: "Bypasses Android Doze with lock-screen actions",
+      ratio: 0.95,
+    },
+  },
+  {
+    id: "location",
+    shortName: "Location Diary",
+    baselineName: "Battery-Draining GPS Trackers",
+    stat1: {
+      label: "Geofence",
+      value: "Sub-10m",
+      desc: "Haversine distance math for accurate dwell times",
+      ratio: 0.9,
+    },
+    stat2: {
+      label: "Check-In",
+      value: "1-Click",
+      desc: "Out-of-band email verification via Resend API",
+      ratio: 1.0,
+    },
+    stat3: {
+      label: "Summaries",
+      value: "100% Auto",
+      desc: "Nightly narrative diary generation via Gemini",
+      ratio: 1.0,
+    },
+  },
+  {
+    id: "calorie",
+    shortName: "Calorie App",
+    baselineName: "Cloud-Locked Nutrition Apps",
+    stat1: {
+      label: "Save Speed",
+      value: "0 ms",
+      desc: "Instant offline persistence backed by SQLite",
+      ratio: 1.0,
+    },
+    stat2: {
+      label: "Privacy",
+      value: "100% Local",
+      desc: "Zero external network calls for food logs",
+      ratio: 1.0,
+    },
+    stat3: {
+      label: "Macros",
+      value: "Real-Time",
+      desc: "Immediate macro-nutrient formula balancing",
+      ratio: 0.95,
+    },
+  },
+];
+
 export function ComparisonSection() {
-  const presets: ComparisonPreset[] = [
-    {
-      id: "gnss",
-      name: "Raw Consumer GPS L1 (Standard)",
-      systemName: "GNSS Multi-Stream Fusion & RTS Smoother",
-      stat1: { label: "Up to", value: "88.4%", desc: "lower horizontal RMS error (1.235m vs 10.89m)", ratio: 0.88 },
-      stat2: { label: "Benchmark", value: "2,493", desc: "validation epochs vs 2cm NovAtel RTK truth", ratio: 0.95 },
-      stat3: { label: "Stability", value: "0.062 m/s", desc: "dead-reckoning drift during 60s tunnel outages", ratio: 0.92 },
-    },
-    {
-      id: "auditor",
-      name: "Legacy Productivity Trackers (Screen-Recording Daemons)",
-      systemName: "The Silent AI Daily Auditor",
-      stat1: { label: "Down to", value: "0.0%", desc: "CPU overhead via Win32 ctypes sensory engine", ratio: 1.0 },
-      stat2: { label: "Zero", value: "0 hrs", desc: "ghost work hours via retroactive AFK attribution", ratio: 1.0 },
-      stat3: { label: "Meeting Aware", value: "30 min", desc: "relaxed AFK threshold during muted calls", ratio: 0.85 },
-    },
-    {
-      id: "peq",
-      name: "Manual Trial-and-Error PEQ Tuning",
-      systemName: "AudioSage Residual Auto-PEQ Synthesizer",
-      stat1: { label: "Within", value: "≤ 0.5 dB", desc: "residual RMS error against Harman 2019 target", ratio: 0.94 },
-      stat2: { label: "DSP Latency", value: "23 ms", desc: "live tab audio capture with 30ms anti-pop crossfade", ratio: 0.90 },
-      stat3: { label: "Precision", value: "48 Steps", desc: "steps per frequency decade logarithmic grid search", ratio: 0.88 },
-    },
-    {
-      id: "tokens",
-      name: "Verbose JSON LLM Pipelines",
-      systemName: "CinemaVault CSV Encoding & Anti-Hallucination",
-      stat1: { label: "Up to", value: "60%", desc: "prompt token reduction via pipe-delimited CSV", ratio: 0.60 },
-      stat2: { label: "Hallucinations", value: "0.0%", desc: "100% verified against live OMDb API ground truth", ratio: 1.0 },
-      stat3: { label: "Routing", value: "3-Tier", desc: "seamless failover (Gemini 3.6 → 2.5 → 2.0)", ratio: 0.92 },
-    },
-    {
-      id: "learning",
-      name: "Traditional Scraping & Brute-Force DBs",
-      systemName: "AI Learning Companion 2.0",
-      stat1: { label: "Query Cut", value: "80%", desc: "slashed DB round-trips from 1+2N+V to 3 queries", ratio: 0.80 },
-      stat2: { label: "Perceived Load", value: "0 ms", desc: "client SWR caching + serverless keep-alive pings", ratio: 1.0 },
-      stat3: { label: "Retention", value: "SM-2", desc: "atomic PostgreSQL RPC spaced repetition schedule", ratio: 0.96 },
-    },
-    {
-      id: "yt",
-      name: "Cloud-Heavy Creator Analytics Tools",
-      systemName: "YT Tracker Growth Studio",
-      stat1: { label: "Latency", value: "<15 ms", desc: "client-side NLP n-gram clustering in-browser", ratio: 0.88 },
-      stat2: { label: "Topic Moats", value: ">60%", desc: "competitor content gap & surge velocity detection", ratio: 0.75 },
-      stat3: { label: "Efficiency", value: "Zero Quota", desc: "thread-local client pooling & multi-layer caching", ratio: 1.0 },
-    },
-    {
-      id: "mobile",
-      name: "Sluggish Mobile Audio & Cloud Transcribers",
-      systemName: "Mobile Voice Recorder & Notes Studio",
-      stat1: { label: "Visualizer UI", value: "60 FPS", desc: "decoupled 10Hz dBFS metering without UI re-renders", ratio: 1.0 },
-      stat2: { label: "Local Search", value: "<1 ms", desc: "SQLite FTS5 full-text indexing + highlighted snippets", ratio: 0.98 },
-      stat3: { label: "Alarms", value: "Exact OS", desc: "bypasses Android Doze mode with lock-screen actions", ratio: 0.95 },
-    },
-    {
-      id: "location",
-      name: "Battery-Draining Real-Time Geotrackers",
-      systemName: "My Location Diary",
-      stat1: { label: "Precision", value: "Sub-10m", desc: "Haversine distance calculation for POI dwell times", ratio: 0.90 },
-      stat2: { label: "Verification", value: "1-Click", desc: "out-of-band email verification via Resend API", ratio: 1.0 },
-      stat3: { label: "Chronicler", value: "100% Auto", desc: "nightly narrative diary generation via Gemini AI", ratio: 1.0 },
-    },
-    {
-      id: "calorie",
-      name: "Cloud-Locked Heavy Nutrition Trackers",
-      systemName: "Smart Calorie Tracker App",
-      stat1: { label: "Data Entry", value: "0 ms", desc: "zero-latency local persistence via SQLite", ratio: 1.0 },
-      stat2: { label: "Ownership", value: "100% Local", desc: "zero external network calls, absolute privacy", ratio: 1.0 },
-      stat3: { label: "Calculation", value: "Real-Time", desc: "instant macro-nutrient formula balancing", ratio: 0.95 },
-    },
-  ];
-
   const [selectedId, setSelectedId] = useState<string>("gnss");
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const [showAllSystems, setShowAllSystems] = useState(false);
 
-  // Close dropdown on outside click or Escape key
-  useEffect(() => {
-    if (!dropdownOpen) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setDropdownOpen(false);
-      }
-    };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setDropdownOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [dropdownOpen]);
-
-  const current = presets.find((p) => p.id === selectedId) || presets[0];
-
-  // 3 always-visible hero stats
-  const heroStats = [
-    { label: "Up to", value: "88.4%", desc: "lower GPS error" },
-    { label: "Exactly", value: "0.0%", desc: "CPU daemon overhead" },
-    { label: "Within", value: "≤ 0.5 dB", desc: "PEQ residual error" },
-  ];
+  const visiblePresets = showAllSystems ? PRESETS : PRESETS.slice(0, 4);
+  const current = PRESETS.find((p) => p.id === selectedId) || PRESETS[0];
 
   return (
-    <section id="compare" className="py-28 px-4 sm:px-12 w-full border-t border-white/10 text-center">
-      <div className="max-w-[95vw] 2xl:max-w-[110rem] mx-auto">
-        {/* Overline & Heading */}
-        <div className="space-y-4 max-w-4xl mx-auto">
-        <span className="text-xs sm:text-sm font-semibold tracking-widest uppercase text-brand-subtle font-mono">
-          The sovereign upgrade
-        </span>
-
-        <h2 className="font-sans text-5xl sm:text-7xl md:text-8xl font-bold tracking-tightest-editorial text-white leading-none">
-          Most wanted.
-        </h2>
-
-        {/* Word-by-Word Scroll-Illuminated Body */}
-        <div className="pt-6 max-w-3xl mx-auto text-base sm:text-xl font-normal leading-relaxed text-brand-subtle">
-          <ScrollTextReveal
-            text="Every system is purpose-built for unprecedented performance. Eliminate battery-draining screen recording with native Win32 ctypes daemons. Run software-defined GNSS multi-stream fusion to cut vehicle positioning error by 88.4 percent. Synthesize real-time biquad DSP cascades directly inside the browser — everything a mission-critical architecture requires."
-            highlightWords={[
-              "purpose-built",
-              "unprecedented",
-              "performance",
-              "native",
-              "Win32",
-              "software-defined",
-              "GNSS",
-              "88.4",
-              "real-time",
-              "biquad",
-              "mission-critical",
-            ]}
-          />
-        </div>
-      </div>
-
-      {/* Always-visible: 3 hero stat pills with Odometers */}
-      <div className="mt-14 flex flex-wrap justify-center gap-4">
-        {heroStats.map((s, i) => (
-          <div
-            key={i}
-            className="flex items-center space-x-3 px-5 py-3 pro-card rounded-full border border-white/10 shadow-lg"
-          >
-            <span className="text-[10px] font-mono text-brand-subtle uppercase">{s.label}</span>
-            <span className="font-sans text-xl font-bold text-white tabular-nums">
-              <Odometer value={s.value} />
-            </span>
-            <span className="text-[11px] text-brand-subtle">{s.desc}</span>
+    <section
+      id="compare"
+      className="py-24 sm:py-32 px-4 sm:px-10 w-full border-t border-white/[0.08] bg-black"
+    >
+      <div className="max-w-[96vw] 2xl:max-w-[104rem] mx-auto space-y-14">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-end">
+          <div className="lg:col-span-6 space-y-3">
+            <Reveal variant="slide-right">
+              <span className="text-xs font-mono uppercase tracking-widest text-neutral-500 block">
+                02 / Measured Impact
+              </span>
+            </Reveal>
+            <Reveal variant="mask-up" delay={0.05}>
+              <h2 className="font-display text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tightest-editorial text-white leading-[1.02]">
+                Numbers that{" "}
+                <span className="text-neutral-500">hold up.</span>
+              </h2>
+            </Reveal>
           </div>
-        ))}
-      </div>
 
-      {/* Expand/collapse toggle */}
-      <button
-        onClick={() => setExpanded((v) => !v)}
-        className="mt-8 inline-flex items-center space-x-2 px-5 py-2.5 rounded-full border border-white/15 text-brand-subtle hover:text-white hover:border-white/30 transition-all font-mono text-xs shadow-sm hover:scale-105 active:scale-95"
-        data-cursor-interactive="true"
-      >
-        {expanded ? (
-          <>
-            <ChevronUp className="w-3.5 h-3.5 text-brand-blue" />
-            <span>COLLAPSE BENCHMARK MATRIX</span>
-          </>
-        ) : (
-          <>
-            <ChevronDown className="w-3.5 h-3.5 text-brand-blue" />
-            <span>COMPARE ALL 9 ARCHITECTURES</span>
-          </>
-        )}
-      </button>
+          <div className="lg:col-span-6 text-base sm:text-lg leading-relaxed">
+            <ScrollTextReveal
+              text="Every project is measured against the conventional baseline it replaces — cutting consumer GPS error by 88.4 percent, polling Windows foreground state at 0.0% CPU, and tuning live Web Audio biquad filters inside the browser with zero bloat."
+              highlightWords={[
+                "conventional",
+                "88.4",
+                "Windows",
+                "0.0%",
+                "Web",
+                "Audio",
+                "biquad",
+                "zero",
+                "bloat",
+              ]}
+            />
+          </div>
+        </div>
 
-      {/* Collapsible full comparison matrix with Directional Animation */}
-      <AnimatePresence>
-        {expanded && (
+        {/* Minimalist Monochrome Selector */}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {visiblePresets.map((preset) => {
+              const isActive = preset.id === selectedId;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => setSelectedId(preset.id)}
+                  className={`relative px-4 py-2 rounded-full text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+                    isActive
+                      ? "text-black font-semibold"
+                      : "text-neutral-400 hover:text-white bg-white/[0.03] border border-white/[0.08]"
+                  }`}
+                  data-cursor-interactive="true"
+                >
+                  {isActive && (
+                    <motion.div
+                      layoutId="benchmark-active-pill"
+                      transition={SPRING_LAYOUT}
+                      className="absolute inset-0 bg-white rounded-full -z-0"
+                    />
+                  )}
+                  <span className="relative z-10">{preset.shortName}</span>
+                </button>
+              );
+            })}
+
+            <button
+              type="button"
+              onClick={() => setShowAllSystems((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-white/12 hover:border-white/35 text-xs font-mono text-neutral-400 hover:text-white transition-colors cursor-pointer"
+              data-cursor-interactive="true"
+            >
+              {showAllSystems ? (
+                <>
+                  <span>Top 4</span>
+                  <ChevronUp className="w-3.5 h-3.5" />
+                </>
+              ) : (
+                <>
+                  <span>+5 More</span>
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </>
+              )}
+            </button>
+          </div>
+
+          <div className="font-mono text-xs text-neutral-500">
+            vs <span className="text-neutral-300">{current.baselineName}</span>
+          </div>
+        </div>
+
+        {/* Open Architectural Hairline 3-Column Delta Ledger */}
+        <AnimatePresence mode="wait">
           <motion.div
-            key="comparison-matrix"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.5, ease: EASE_ENTER }}
-            className="overflow-hidden"
+            key={current.id}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.24, ease: EASE_ENTER }}
+            className="border-y border-white/[0.1] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/[0.1]"
           >
-            {/* Dropdown Selector */}
-            <div ref={dropdownRef} className="pt-12 pb-8 relative max-w-md mx-auto">
-              <div className="text-xs text-brand-subtle uppercase tracking-wider mb-2 font-mono">
-                Compare with
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setDropdownOpen(!dropdownOpen)}
-                className="w-full flex items-center justify-between px-6 py-3.5 rounded-full bg-brand-gray/90 border border-white/15 text-white hover:border-white/30 transition-all shadow-xl font-medium text-sm"
-                data-cursor-interactive="true"
-                aria-expanded={dropdownOpen}
+            {[current.stat1, current.stat2, current.stat3].map((stat, i) => (
+              <div
+                key={`${current.id}-stat-${i}`}
+                className="py-8 sm:py-10 md:px-8 first:md:pl-0 last:md:pr-0 flex flex-col justify-between space-y-6 hover:bg-white/[0.015] transition-colors"
               >
-                <span className="truncate">{current.name}</span>
-                <ChevronDown
-                  className={`w-4 h-4 text-brand-subtle ml-2 transition-transform duration-300 ${dropdownOpen ? "rotate-180 text-brand-blue" : ""
-                    }`}
-                />
-              </button>
-
-              <AnimatePresence>
-                {dropdownOpen && (
-                  <motion.div
-                    data-lenis-prevent="true"
-                    onWheel={(e) => e.stopPropagation()}
-                    initial={{ opacity: 0, y: -6, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -6, scale: 0.98 }}
-                    transition={{ duration: 0.15, ease: "easeOut" }}
-                    className="absolute top-[85px] left-0 right-0 z-30 max-h-60 sm:max-h-72 overflow-y-auto overscroll-contain custom-scrollbar rounded-2xl bg-brand-gray/95 backdrop-blur-2xl border border-white/15 shadow-2xl divide-y divide-white/5 text-left"
-                  >
-                    {presets.map((preset) => (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedId(preset.id);
-                          setDropdownOpen(false);
-                        }}
-                        className={`w-full px-5 py-3 text-xs sm:text-sm font-medium transition-colors flex items-center justify-between text-left ${
-                          preset.id === selectedId
-                            ? "bg-brand-blue/15 text-brand-blue font-semibold"
-                            : "text-brand-text hover:bg-white/5 hover:text-white"
-                        }`}
-                        data-cursor-interactive="true"
-                      >
-                        <span className="truncate pr-2">{preset.name}</span>
-                        {preset.id === selectedId && (
-                          <span className="w-1.5 h-1.5 rounded-full bg-brand-blue flex-shrink-0" />
-                        )}
-                      </button>
-                    ))}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* Directional Animated 3-Column Stat Cards with Comparative Progress Bars */}
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={current.id}
-                initial={{ opacity: 0, x: 24 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -24 }}
-                transition={{ duration: 0.3, ease: EASE_ENTER }}
-                className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4"
-              >
-                {[current.stat1, current.stat2, current.stat3].map((stat, i) => (
-                  <div key={i} className="p-8 rounded-3xl pro-card text-center space-y-3 relative overflow-hidden">
-                    <div className="text-xs text-brand-subtle font-mono uppercase tracking-wider">
-                      {stat.label}
-                    </div>
-
-                    <div className="font-sans text-4xl sm:text-6xl font-bold text-white tracking-tight flex items-center justify-center">
-                      <Odometer value={stat.value} duration={0.65} />
-                    </div>
-
-                    {/* Comparative baseline vs engine hairline bars */}
-                    <div className="pt-2 pb-1 space-y-1.5 max-w-[12.5rem] mx-auto">
-                      <div className="flex items-center justify-between text-[10px] font-mono text-brand-subtle">
-                        <span>BASELINE</span>
-                        <span>ENGINE</span>
-                      </div>
-                      <div className="h-1.5 bg-white/10 rounded-full overflow-hidden flex">
-                        <motion.div
-                          initial={{ width: 0 }}
-                          animate={{ width: `${stat.ratio * 100}%` }}
-                          transition={SPRING_LAYOUT}
-                          className="h-full bg-brand-blue rounded-full"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="text-xs text-brand-subtle leading-relaxed pt-1">
-                      {stat.desc}
-                    </div>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between text-xs font-mono text-neutral-500 uppercase tracking-wider">
+                    <span>{stat.label}</span>
+                    <span>0{i + 1}</span>
                   </div>
-                ))}
-              </motion.div>
-            </AnimatePresence>
+
+                  <div className="font-display text-4xl sm:text-5xl lg:text-6xl font-semibold text-white tracking-tight tabular-nums">
+                    <Odometer value={stat.value} triggerOnView={false} duration={0.55} />
+                  </div>
+
+                  <p className="text-sm text-neutral-400 leading-relaxed">
+                    {stat.desc}
+                  </p>
+                </div>
+
+                <div className="space-y-2 pt-2">
+                  <div className="flex items-center justify-between text-[10px] font-mono text-neutral-500 uppercase tracking-wider">
+                    <span>Baseline</span>
+                    <span className="text-white">{current.shortName}</span>
+                  </div>
+                  <div className="h-[2px] bg-white/[0.1] overflow-hidden">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${stat.ratio * 100}%` }}
+                      transition={SPRING_LAYOUT}
+                      className="h-full bg-white"
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
           </motion.div>
-        )}
-      </AnimatePresence>
+        </AnimatePresence>
       </div>
     </section>
   );

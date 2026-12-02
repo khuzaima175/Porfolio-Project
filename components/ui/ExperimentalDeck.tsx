@@ -297,18 +297,34 @@ export function ExperimentalDeck({
               <span className="font-mono text-xs text-[#EAE8E3]/90 lg:text-right">
                 {activeItem.keyProof}
               </span>
-              <button
-                type="button"
-                onClick={() => {
-                  playClick();
-                  onSelectProject(activeItem.project);
-                }}
-                className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-sm bg-[#EAE8E3] hover:bg-brand-accent-light text-[#0D0D0D] text-xs font-semibold transition-colors cursor-pointer"
-                data-cursor-interactive="true"
-              >
-                <TextRoll>Inspect Case Study</TextRoll>
-                <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </button>
+              <div className="flex flex-wrap items-center gap-2.5 lg:justify-end">
+                {activeItem.project.liveUrl && (
+                  <a
+                    href={activeItem.project.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => playClick()}
+                    className="group inline-flex items-center gap-2 px-4 py-2.5 rounded-sm bg-[#141414]/85 hover:bg-[#1E1E1E] border border-white/15 hover:border-brand-accent text-[#EAE8E3] text-xs font-medium transition-colors"
+                    data-cursor-interactive="true"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                    <span>Live Site</span>
+                    <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    onSelectProject(activeItem.project);
+                  }}
+                  className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-sm bg-[#EAE8E3] hover:bg-brand-accent-light text-[#0D0D0D] text-xs font-semibold transition-colors cursor-pointer"
+                  data-cursor-interactive="true"
+                >
+                  <TextRoll>Inspect Case Study</TextRoll>
+                  <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </button>
+              </div>
             </div>
           </motion.div>
         </AnimatePresence>

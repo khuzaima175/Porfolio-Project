@@ -19,6 +19,7 @@ export interface Project {
   resumeBullets: string[];
   featured: boolean;
   image?: string;
+  liveUrl?: string;
   specimenType?: "acoustic" | "gnss" | "sensory" | "none";
   year: string;
 }
@@ -192,6 +193,7 @@ export const PROJECTS: Project[] = [
     year: "2026",
     featured: true,
     image: "/images/audiosage-dsp.webp",
+    liveUrl: "https://audhiophile-hub.vercel.app/",
     specimenType: "acoustic",
     metrics: [
       {
@@ -270,6 +272,7 @@ export const PROJECTS: Project[] = [
     year: "2026",
     featured: true,
     image: "/images/cinemavault.webp",
+    liveUrl: "https://react-movie-original.vercel.app/",
     specimenType: "none",
     metrics: [
       {
@@ -347,6 +350,7 @@ export const PROJECTS: Project[] = [
     year: "2026",
     featured: true,
     image: "/images/learning-companion.jpg",
+    liveUrl: "https://ai-learning-companion-chi.vercel.app/",
     metrics: [
       {
         label: "Query Overhead",

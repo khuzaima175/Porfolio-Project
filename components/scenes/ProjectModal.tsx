@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, ChevronDown, Zap } from "lucide-react";
+import { X, ChevronDown, Zap, ArrowUpRight } from "lucide-react";
 import Lenis from "lenis";
 import { Project } from "@/lib/data/projects";
 import { AcousticVisualizer } from "@/components/specimens/AcousticVisualizer";
@@ -281,6 +281,22 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
                               </span>
                             ))}
                           </div>
+
+                          {project.liveUrl && (
+                            <div className="pt-1">
+                              <a
+                                href={project.liveUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="group inline-flex items-center gap-2 px-4 py-2.5 rounded-sm bg-[#EAE8E3] hover:bg-brand-accent-light text-[#0D0D0D] text-xs font-semibold transition-colors"
+                                data-cursor-interactive="true"
+                              >
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                                <span>Visit Live App</span>
+                                <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                              </a>
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -457,15 +473,30 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
             </div>
 
             {/* Footer */}
-            <div className="flex-shrink-0 bg-[#161616]/95 backdrop-blur-xl border-t border-white/[0.08] px-5 sm:px-7 py-3.5 flex items-center justify-between text-brand-subtle font-mono text-xs z-20">
-              <span className="text-[11px] uppercase">ID: {project.id}</span>
-              <button
-                onClick={onClose}
-                className="px-5 py-2 bg-[#EAE8E3] text-[#0D0D0D] hover:bg-brand-accent-light font-semibold transition-colors duration-200 rounded-sm text-xs cursor-pointer"
-                data-cursor-interactive="true"
-              >
-                CLOSE
-              </button>
+            <div className="flex-shrink-0 bg-[#161616]/95 backdrop-blur-xl border-t border-white/[0.08] px-5 sm:px-7 py-3.5 flex items-center justify-between gap-3 text-brand-subtle font-mono text-xs z-20">
+              <span className="text-[11px] uppercase truncate">ID: {project.id}</span>
+              <div className="flex items-center gap-2.5 flex-shrink-0">
+                {project.liveUrl && (
+                  <a
+                    href={project.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group inline-flex items-center gap-2 px-4 py-2 rounded-sm bg-[#141414] hover:bg-[#1E1E1E] border border-white/15 hover:border-brand-accent text-[#EAE8E3] text-xs font-sans font-medium transition-colors"
+                    data-cursor-interactive="true"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                    <span>Visit Live App</span>
+                    <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </a>
+                )}
+                <button
+                  onClick={onClose}
+                  className="px-5 py-2 bg-[#EAE8E3] text-[#0D0D0D] hover:bg-brand-accent-light font-semibold transition-colors duration-200 rounded-sm text-xs cursor-pointer"
+                  data-cursor-interactive="true"
+                >
+                  CLOSE
+                </button>
+              </div>
             </div>
           </motion.div>
         </motion.div>

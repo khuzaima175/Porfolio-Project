@@ -321,6 +321,24 @@ export function BentoShowcase({
                               <ArrowUpRight className="w-4 h-4 transition-transform duration-300 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5" />
                             </button>
                           </MagneticButton>
+
+                          {project.liveUrl && (
+                            <a
+                              href={project.liveUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                playClick();
+                              }}
+                              className="group/live inline-flex items-center gap-2 px-4 py-2.5 rounded-sm bg-[#141414]/85 hover:bg-[#1E1E1E] border border-white/15 hover:border-brand-accent text-[#EAE8E3] text-xs sm:text-sm font-medium transition-colors backdrop-blur-sm"
+                              data-cursor-interactive="true"
+                            >
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                              <span>Live Site</span>
+                              <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover/live:translate-x-0.5 group-hover/live:-translate-y-0.5" />
+                            </a>
+                          )}
                         </div>
                       </motion.div>
                     ) : (
@@ -430,14 +448,33 @@ export function BentoShowcase({
                             ))}
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() => onSelectProject(project)}
-                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-sm bg-[#EAE8E3] text-[#0D0D0D] text-xs font-semibold"
-                          >
-                            <span>View Case Study</span>
-                            <ArrowUpRight className="w-3.5 h-3.5" />
-                          </button>
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => onSelectProject(project)}
+                              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-sm bg-[#EAE8E3] text-[#0D0D0D] text-xs font-semibold"
+                            >
+                              <span>View Case Study</span>
+                              <ArrowUpRight className="w-3.5 h-3.5" />
+                            </button>
+
+                            {project.liveUrl && (
+                              <a
+                                href={project.liveUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  playClick();
+                                }}
+                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-sm bg-[#141414]/85 hover:bg-[#1E1E1E] border border-white/15 hover:border-brand-accent text-[#EAE8E3] text-xs font-medium transition-colors"
+                              >
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                                <span>Live Site</span>
+                                <ArrowUpRight className="w-3.5 h-3.5" />
+                              </a>
+                            )}
+                          </div>
                         </div>
                       </motion.div>
                     )}

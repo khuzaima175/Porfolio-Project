@@ -1,28 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Sans, Bricolage_Grotesque, IBM_Plex_Mono } from "next/font/google";
+import "@fontsource/dm-sans/latin-400.css";
+import "@fontsource/dm-sans/latin-500.css";
+import "@fontsource/dm-sans/latin-600.css";
+import "@fontsource/bricolage-grotesque/latin-500.css";
+import "@fontsource/bricolage-grotesque/latin-600.css";
+import "@fontsource/bricolage-grotesque/latin-700.css";
+import "@fontsource/ibm-plex-mono/latin-400.css";
+import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./globals.css";
 import { CustomCursor } from "@/components/chrome/CustomCursor";
-
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  display: "swap",
-  variable: "--font-sans",
-});
-
-const bricolage = Bricolage_Grotesque({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  display: "swap",
-  variable: "--font-display",
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  display: "swap",
-  variable: "--font-mono",
-});
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -59,10 +45,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html
-      lang="en"
-      className={`dark ${dmSans.variable} ${bricolage.variable} ${ibmPlexMono.variable}`}
-    >
+    <html lang="en" className="dark">
       <body className="bg-brand-black text-brand-text antialiased selection:bg-brand-accent/30 selection:text-[#EAE8E3] font-sans">
         <CustomCursor />
         {children}

@@ -3,6 +3,9 @@
 @tailwind utilities;
 
 :root {
+  --font-sans: "DM Sans";
+  --font-display: "Bricolage Grotesque";
+  --font-mono: "IBM Plex Mono";
   --theme-black: #0d0d0d;
   --theme-surface: #131313;
   --theme-card: #171717;
